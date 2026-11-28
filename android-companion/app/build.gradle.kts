@@ -11,8 +11,8 @@ android {
         applicationId = "by.finplanner.companion"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "1.5"
+        versionCode = 7
+        versionName = "1.6"
     }
 
     // Постоянный ключ подписи: обновления ставятся поверх без удаления приложения.

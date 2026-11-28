@@ -243,13 +243,15 @@ class MainActivity : Activity() {
     private fun addBanksCard() {
         val selected = prefs.selectedPackages
         val card = card("Приложения банков")
-        card.addView(
-            pill(
-                if (selected.isEmpty()) "Не выбрано" else "Выбрано: ${selected.size}",
-                selected.isNotEmpty()
+        if (selected.isEmpty()) {
+            card.addView(pill("Не выбрано — пуши игнорируются", false))
+            card.addView(
+                hint("Отметьте банк в «Выбрать приложения». Без этого операции не будут приходить.")
             )
-        )
-        card.addView(hint("Выберите приложения, чьи уведомления нужно разбирать."))
+        } else {
+            card.addView(pill("Выбрано: ${selected.size}", true))
+            card.addView(hint("Уведомления выбранных приложений разбираются автоматически."))
+        }
         val pick = secondaryButton("Выбрать приложения")
         pick.setOnClickListener { showPackagePicker() }
         card.addView(pick)
@@ -530,6 +532,9 @@ class MainActivity : Activity() {
                 val selected = apps.filterIndexed { index, _ -> checked[index] }.map { it.second }.toSet()
                 prefs.selectedPackages = selected
                 prefs.log("Выбрано приложений: ${selected.size}")
+                if (selected.isEmpty()) {
+                    toast("Ни одно приложение не выбрано — уведомления не будут обрабатываться")
+                }
                 render()
             }
             .setNegativeButton("Отмена", null)
