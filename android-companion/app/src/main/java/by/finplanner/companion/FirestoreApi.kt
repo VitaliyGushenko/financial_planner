@@ -34,7 +34,8 @@ class FirestoreApi(private val auth: AuthApi) {
         val balanceDelta: Double,
     )
 
-    private val root = "https://firestore.googleapis.com/v1/projects/${Api.PROJECT}/databases/(default)/documents"
+    private val rootPath = "projects/${Api.PROJECT}/databases/(default)/documents"
+    private val root = "https://firestore.googleapis.com/v1/$rootPath"
 
     fun accounts(uid: String, token: String): List<AccountInfo> {
         val result = Api.get("$root/users/$uid/accounts?pageSize=100", token)
@@ -100,7 +101,7 @@ class FirestoreApi(private val auth: AuthApi) {
         accountExists: Boolean,
     ): Api.HttpResult {
         val token = auth.token() ?: return Api.HttpResult(401, "no token")
-        val documentName = "$root/users/$uid/transactions/$docId"
+        val documentName = "$rootPath/users/$uid/transactions/$docId"
 
         val fields = JSONObject()
         fields.put("kind", JSONObject().put("stringValue", tx.kind))
@@ -134,7 +135,7 @@ class FirestoreApi(private val auth: AuthApi) {
 
         if (accountExists && tx.balanceDelta != 0.0) {
             val transform = JSONObject()
-                .put("document", "$root/users/$uid/accounts/${tx.accountId}")
+                .put("document", "$rootPath/users/$uid/accounts/${tx.accountId}")
                 .put(
                     "fieldTransforms",
                     JSONArray().put(

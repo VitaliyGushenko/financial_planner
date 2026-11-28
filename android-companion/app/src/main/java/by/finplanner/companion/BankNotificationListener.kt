@@ -116,7 +116,7 @@ class BankNotificationListener : NotificationListenerService() {
             }
             duplicate -> prefs.log("Дубль пропущен")
             else -> {
-                prefs.log("Ошибка записи: ${result.code}")
+                prefs.log("Ошибка записи: ${result.code} ${result.body.replace("\n", " ").take(200)}")
                 api.addInbox(uid, pkg, full, "error")
             }
         }
