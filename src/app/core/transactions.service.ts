@@ -52,7 +52,18 @@ export class TransactionsService extends UserCollectionService<Transaction> {
     }
     const applied = draft.date <= todayKey();
     const batch = writeBatch(this.firestore);
-    batch.set(this.docRef(id), { ...draft, applied, createdAt: old.createdAt ?? serverTimestamp() });
+    // Сохраняем метаданные банковского пуша: редактирование категории/правила
+    // не должно превращать операцию в «ручную».
+    batch.set(this.docRef(id), {
+      ...draft,
+      applied,
+      createdAt: old.createdAt ?? serverTimestamp(),
+      ...(old.source ? { source: old.source } : {}),
+      ...(old.sourceId ? { sourceId: old.sourceId } : {}),
+      ...(old.rawText ? { rawText: old.rawText } : {}),
+      ...(old.merchant ? { merchant: old.merchant } : {}),
+      ...(old.cardMask ? { cardMask: old.cardMask } : {}),
+    });
     if (old.applied) {
       await this.applyDeltas(batch, old, -1);
     }

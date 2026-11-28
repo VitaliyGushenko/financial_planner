@@ -135,9 +135,24 @@
 
         <div class="field" [class.voice-filled]="voiceHints().date">
           <label for="date">{{ form.repeat || editingRuleId() ? 'Дата первого платежа' : 'Дата' }}</label>
-          <input id="date" name="date" type="date" [(ngModel)]="form.date" />
+          <input id="date" name="date" type="date" [(ngModel)]="form.date" (change)="onFormDateChange()" />
         </div>
       </div>
+
+      @if (!editingRuleId() && !form.repeat && recurringOptionsForForm().length) {
+        <div class="field">
+          <label for="ruleLink">Повторяющаяся операция</label>
+          <select id="ruleLink" name="ruleId" [(ngModel)]="form.ruleId" (ngModelChange)="onRuleLinkChange()">
+            <option value="">— не повтор —</option>
+            @for (rule of recurringOptionsForForm(); track rule.id) {
+              <option [value]="rule.id">{{ rule.title }} · {{ curr.format(rule.amount) }}</option>
+            }
+          </select>
+          <span class="field-hint">
+            Свяжет операцию с ожидаемым платежом этого дня. Сумма может отличаться.
+          </span>
+        </div>
+      }
 
       @if (form.kind !== 'transfer' && form.date > (todayMarker) && !form.repeat && !editingRuleId()) {
         <p class="form-notice">Дата в будущем: операция попадёт в календарь-прогноз и зачтётся к балансу, когда наступит.</p>

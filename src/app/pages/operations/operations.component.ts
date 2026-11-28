@@ -19,6 +19,7 @@ import { categoryIconName } from '../../ui/category-icons';
 import { ToastService } from '../../ui/toast.service';
 import { VoiceInputComponent } from '../../ui/voice-input.component';
 import { parseVoice, VoiceField } from '../../core/voice/parse-voice';
+import { occurrencesOfRule } from '../../core/projection';
 import { Category, CustomUnit, Frequency, OperationKind, RecurringRule, Transaction, TransactionDraft } from '../../core/models';
 import { flattenSubcategories, subcategoryLabel, FlatSubcategory } from '../../core/category-tree';
 import { DayKey, formatDayKeyRelative, formatDayKeyShort, todayKey } from '../../core/day-key';
@@ -423,6 +424,7 @@ export class OperationsComponent {
     subcategoryId: '',
     date: todayKey(),
     note: '',
+    ruleId: '',
     // ----- повторение -----
     repeat: false,
     frequency: 'monthly' as Frequency,
@@ -460,11 +462,46 @@ export class OperationsComponent {
     navigator.vibrate?.(8);
     this.form.categoryId = '';
     this.form.subcategoryId = '';
+    this.form.ruleId = '';
     this.formError.set('');
   }
 
   onCategoryChange(): void {
     this.form.subcategoryId = '';
+  }
+
+  /** Повторяющиеся операции, у которых есть вхождение в выбранный день. */
+  recurringOptionsForForm(): RecurringRule[] {
+    if (this.editingRuleId() || this.form.repeat || !this.form.date) {
+      return [];
+    }
+    const date = this.form.date;
+    return this.rules().filter(
+      (rule) =>
+        rule.kind === this.form.kind &&
+        occurrencesOfRule(rule, date, date).length > 0,
+    );
+  }
+
+  onFormDateChange(): void {
+    if (
+      this.form.ruleId &&
+      !this.recurringOptionsForForm().some((rule) => rule.id === this.form.ruleId)
+    ) {
+      this.form.ruleId = '';
+    }
+  }
+
+  /** При выборе повторяющейся операции подставляем её категорию, если пусто. */
+  onRuleLinkChange(): void {
+    const rule = this.rules().find((item) => item.id === this.form.ruleId);
+    if (!rule) {
+      return;
+    }
+    if (!this.form.categoryId && rule.categoryId) {
+      this.form.categoryId = rule.categoryId;
+      this.form.subcategoryId = rule.subcategoryId ?? '';
+    }
   }
 
   async save(): Promise<void> {
@@ -486,6 +523,9 @@ export class OperationsComponent {
       subcategoryId: this.form.kind === 'transfer' ? undefined : this.form.subcategoryId || undefined,
       date: this.form.date,
       note: this.form.note.trim() || undefined,
+      ruleId: this.recurringOptionsForForm().some((rule) => rule.id === this.form.ruleId)
+        ? this.form.ruleId
+        : undefined,
     };
     const editing = this.editingId();
     if (editing) {
@@ -572,6 +612,7 @@ export class OperationsComponent {
       subcategoryId: draft.subcategoryId,
       date: draft.date,
       note: draft.note,
+      ruleId: '',
       repeat: false,
       frequency: 'monthly',
       every: 1,
@@ -604,6 +645,7 @@ export class OperationsComponent {
       subcategoryId: tx.subcategoryId ?? '',
       date: tx.date,
       note: tx.note ?? '',
+      ruleId: tx.ruleId ?? '',
       repeat: false,
       frequency: 'monthly',
       every: 1,
@@ -627,6 +669,7 @@ export class OperationsComponent {
       subcategoryId: rule.subcategoryId ?? '',
       date: rule.startDate,
       note: rule.title,
+      ruleId: '',
       repeat: true,
       frequency: rule.frequency,
       every: rule.every || 1,
@@ -671,7 +714,7 @@ export class OperationsComponent {
     if (this.form.kind === 'transfer' && (!this.form.toAccountId || this.form.toAccountId === this.form.accountId)) {
       return 'Выберите счёт списания и счёт зачисления (разные).';
     }
-    if (this.form.kind !== 'transfer' && !this.form.categoryId) {
+    if (this.form.kind !== 'transfer' && !this.form.categoryId && !this.form.ruleId) {
       return 'Выберите категорию.';
     }
     if (!this.form.date) {
@@ -717,6 +760,7 @@ export class OperationsComponent {
       subcategoryId: '',
       date: todayKey(),
       note: '',
+      ruleId: '',
       repeat: false,
       frequency: 'monthly',
       every: 1,
