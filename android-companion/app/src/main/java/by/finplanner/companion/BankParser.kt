@@ -25,6 +25,7 @@ object BankParser {
     private val balanceRegex = Regex("""OSTATOK\s+([0-9]+[.,][0-9]{2})""")
     private val expenseRegex = Regex("""(OPLATA|NALICHNYE|SPISANIE)\s+([0-9]+[.,][0-9]{1,2})\s+BYN""")
     private val reversalRegex = Regex("""OTMENA\s+OPLATA\s+([0-9]+[.,][0-9]{1,2})\s+BYN""")
+    private val depositRegex = Regex("""POPOLNENIE\s+([0-9]+[.,][0-9]{1,2})\s+BYN""")
     private val incomeRegex = Regex("""ZACHISLENIE.*?SUMMA\s+([0-9]+[.,][0-9]{1,2})\s+BYN""")
     private val incomeCardRegex = Regex("""ZACHISLENIE.*?KARTA\s+#(\d{4})""")
 
@@ -69,6 +70,21 @@ object BankParser {
                 amount = amount,
                 cardMask = card,
                 merchant = merchantAfterDate(text, dateMatch),
+                dateKey = dateKey,
+                timeIso = timeIso,
+                balance = balance,
+            )
+        }
+
+        // Пополнение карты — доход без категории.
+        val deposit = depositRegex.find(text)
+        if (deposit != null) {
+            val amount = deposit.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return null
+            return Parsed(
+                kind = "income",
+                amount = amount,
+                cardMask = card,
+                merchant = "Пополнение",
                 dateKey = dateKey,
                 timeIso = timeIso,
                 balance = balance,
