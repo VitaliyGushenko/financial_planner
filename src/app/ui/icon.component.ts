@@ -16,8 +16,6 @@ export type IconName =
   | 'bag'
   | 'wallet'
   | 'card'
-  | 'mic'
-  | 'stop'
   | 'warning'
   | 'clock'
   | 'check'
@@ -93,14 +91,6 @@ export type IconName =
           <rect x="2.5" y="5.5" width="19" height="13" rx="2.5"></rect>
           <path d="M2.5 9.5h19"></path>
           <path d="M6 14.5h4"></path>
-        }
-        @case ('mic') {
-          <path d="M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3Z"></path>
-          <path d="M5.5 11a6.5 6.5 0 0 0 13 0"></path>
-          <path d="M12 17.5V21"></path>
-        }
-        @case ('stop') {
-          <rect x="7" y="7" width="10" height="10" rx="2"></rect>
         }
         @case ('warning') {
           <path d="M12 3.6 21 20H3l9-16.4Z"></path>

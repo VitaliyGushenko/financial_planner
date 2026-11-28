@@ -1,21 +1,20 @@
-<div class="page-head">
-  <h1>Операции</h1>
+﻿<div class="page-head">
+  <h1>РћРїРµСЂР°С†РёРё</h1>
   <div class="head-actions">
-    <button class="btn btn-ghost" (click)="openVoice()"><app-icon name="mic" /> Голосом</button>
-    <button class="btn head-new" (click)="openForm()">+ Новая операция</button>
+    <button class="btn head-new" (click)="openForm()">+ РќРѕРІР°СЏ РѕРїРµСЂР°С†РёСЏ</button>
   </div>
 </div>
 
-<!-- На телефоне то же действие доступно плавающей кнопкой (≤800px). -->
-<button type="button" class="fab" (click)="openForm()" aria-label="Новая операция" title="Новая операция">+</button>
+<!-- РќР° С‚РµР»РµС„РѕРЅРµ С‚Рѕ Р¶Рµ РґРµР№СЃС‚РІРёРµ РґРѕСЃС‚СѓРїРЅРѕ РїР»Р°РІР°СЋС‰РµР№ РєРЅРѕРїРєРѕР№ (в‰¤800px). -->
+<button type="button" class="fab" (click)="openForm()" aria-label="РќРѕРІР°СЏ РѕРїРµСЂР°С†РёСЏ" title="РќРѕРІР°СЏ РѕРїРµСЂР°С†РёСЏ">+</button>
 
 @if (pending().length) {
   <div class="card pending-card">
-    <h2 class="card-title">Ожидают подтверждения ({{ pending().length }})</h2>
+    <h2 class="card-title">РћР¶РёРґР°СЋС‚ РїРѕРґС‚РІРµСЂР¶РґРµРЅРёСЏ ({{ pending().length }})</h2>
     <p class="muted small">
-      Наступила дата плановой операции. Подтвердите, что деньги реально пришли или были
-      потрачены — при необходимости поправьте фактическую сумму. Только после подтверждения
-      операция попадёт в журнал и балансы.
+      РќР°СЃС‚СѓРїРёР»Р° РґР°С‚Р° РїР»Р°РЅРѕРІРѕР№ РѕРїРµСЂР°С†РёРё. РџРѕРґС‚РІРµСЂРґРёС‚Рµ, С‡С‚Рѕ РґРµРЅСЊРіРё СЂРµР°Р»СЊРЅРѕ РїСЂРёС€Р»Рё РёР»Рё Р±С‹Р»Рё
+      РїРѕС‚СЂР°С‡РµРЅС‹ вЂ” РїСЂРё РЅРµРѕР±С…РѕРґРёРјРѕСЃС‚Рё РїРѕРїСЂР°РІСЊС‚Рµ С„Р°РєС‚РёС‡РµСЃРєСѓСЋ СЃСѓРјРјСѓ. РўРѕР»СЊРєРѕ РїРѕСЃР»Рµ РїРѕРґС‚РІРµСЂР¶РґРµРЅРёСЏ
+      РѕРїРµСЂР°С†РёСЏ РїРѕРїР°РґС‘С‚ РІ Р¶СѓСЂРЅР°Р» Рё Р±Р°Р»Р°РЅСЃС‹.
     </p>
     <div class="rows">
       @for (item of pending(); track item.id) {
@@ -23,7 +22,7 @@
           <span class="kind-dot" [class]="item.kindOf"></span>
           <div class="row-main">
             <div class="row-title">{{ item.title }}</div>
-            <div class="row-sub">{{ formatDay(item.date) }} · план: {{ money(item.amount) }}</div>
+            <div class="row-sub">{{ formatDay(item.date) }} В· РїР»Р°РЅ: {{ money(item.amount) }}</div>
           </div>
           <input
             class="pending-amount"
@@ -32,16 +31,16 @@
             step="0.01"
             [value]="amountOf(item)"
             (input)="setAmount(item, $any($event.target).value)"
-            aria-label="Фактическая сумма"
+            aria-label="Р¤Р°РєС‚РёС‡РµСЃРєР°СЏ СЃСѓРјРјР°"
           />
-          <button class="btn btn-sm" (click)="confirmPending(item)" title="Подтвердить и записать в журнал" aria-label="Подтвердить">
+          <button class="btn btn-sm" (click)="confirmPending(item)" title="РџРѕРґС‚РІРµСЂРґРёС‚СЊ Рё Р·Р°РїРёСЃР°С‚СЊ РІ Р¶СѓСЂРЅР°Р»" aria-label="РџРѕРґС‚РІРµСЂРґРёС‚СЊ">
             <app-icon name="check" />
           </button>
           <button
             class="btn btn-danger btn-sm"
             (click)="skipPending(item)"
-            [title]="item.kind === 'recurring' ? 'Деньги не пришли — пропустить' : 'Удалить план'"
-            aria-label="Пропустить"
+            [title]="item.kind === 'recurring' ? 'Р”РµРЅСЊРіРё РЅРµ РїСЂРёС€Р»Рё вЂ” РїСЂРѕРїСѓСЃС‚РёС‚СЊ' : 'РЈРґР°Р»РёС‚СЊ РїР»Р°РЅ'"
+            aria-label="РџСЂРѕРїСѓСЃС‚РёС‚СЊ"
           >
             <app-icon name="close" />
           </button>
@@ -53,25 +52,21 @@
 
 <div class="tabs">
   <button type="button" [class.active]="tab() === 'journal'" (click)="tab.set('journal')">
-    Операции ({{ transactions().length }})
+    РћРїРµСЂР°С†РёРё ({{ transactions().length }})
   </button>
   <button type="button" [class.active]="tab() === 'recurring'" (click)="tab.set('recurring')">
-    Повторяющиеся ({{ rules().length }})
+    РџРѕРІС‚РѕСЂСЏСЋС‰РёРµСЃСЏ ({{ rules().length }})
   </button>
 </div>
 
 <app-modal
   [open]="formOpen()"
-  [title]="editingRuleId() ? 'Редактирование правила' : editingId() ? 'Редактирование операции' : 'Новая операция'"
+  [title]="editingRuleId() ? 'Р РµРґР°РєС‚РёСЂРѕРІР°РЅРёРµ РїСЂР°РІРёР»Р°' : editingId() ? 'Р РµРґР°РєС‚РёСЂРѕРІР°РЅРёРµ РѕРїРµСЂР°С†РёРё' : 'РќРѕРІР°СЏ РѕРїРµСЂР°С†РёСЏ'"
   (closed)="closeForm()"
 >
   @if (accounts().length === 0) {
-    <div class="empty-state">Сначала добавьте счёт в <a routerLink="/settings" (click)="closeForm()">настройках</a>.</div>
+    <div class="empty-state">РЎРЅР°С‡Р°Р»Р° РґРѕР±Р°РІСЊС‚Рµ СЃС‡С‘С‚ РІ <a routerLink="/settings" (click)="closeForm()">РЅР°СЃС‚СЂРѕР№РєР°С…</a>.</div>
   } @else {
-    @if (voiceNotice()) {
-      <p class="form-notice">{{ voiceNotice() }}</p>
-    }
-
     <div class="op-modal-ambient" [class]="'ambient-' + form.kind">
       <div class="seg kind-seg">
         @for (kind of kinds; track kind) {
@@ -84,15 +79,15 @@
 
     <form (ngSubmit)="save()" class="op-form">
       <div class="form-row">
-        <div class="field amount-field" [class.voice-filled]="voiceHints().amount">
-          <label for="amount">Сумма, {{ curr.symbol() }}</label>
+        <div class="field amount-field">
+          <label for="amount">РЎСѓРјРјР°, {{ curr.symbol() }}</label>
           <input id="amount" name="amount" type="number" min="0" step="0.01" [(ngModel)]="form.amount" placeholder="0" />
         </div>
 
-        <div class="field" [class.voice-filled]="voiceHints().account">
-          <label for="account">{{ form.kind === 'transfer' ? 'Списать со счёта' : 'Счёт' }}</label>
+        <div class="field">
+          <label for="account">{{ form.kind === 'transfer' ? 'РЎРїРёСЃР°С‚СЊ СЃРѕ СЃС‡С‘С‚Р°' : 'РЎС‡С‘С‚' }}</label>
           <select id="account" name="accountId" [(ngModel)]="form.accountId">
-            <option value="" disabled>— выберите —</option>
+            <option value="" disabled>вЂ” РІС‹Р±РµСЂРёС‚Рµ вЂ”</option>
             @for (acc of accounts(); track acc.id) {
               <option [value]="acc.id">{{ acc.name }} ({{ money(acc.balance) }})</option>
             }
@@ -100,20 +95,20 @@
         </div>
 
         @if (form.kind === 'transfer') {
-          <div class="field" [class.voice-filled]="voiceHints().toAccount">
-            <label for="toAccount">Зачислить на счёт</label>
+          <div class="field">
+            <label for="toAccount">Р—Р°С‡РёСЃР»РёС‚СЊ РЅР° СЃС‡С‘С‚</label>
             <select id="toAccount" name="toAccountId" [(ngModel)]="form.toAccountId">
-              <option value="" disabled>— выберите —</option>
+              <option value="" disabled>вЂ” РІС‹Р±РµСЂРёС‚Рµ вЂ”</option>
               @for (acc of accounts(); track acc.id) {
                 <option [value]="acc.id">{{ acc.name }}</option>
               }
             </select>
           </div>
         } @else {
-          <div class="field" [class.voice-filled]="voiceHints().category">
-            <label for="category">Категория</label>
+          <div class="field">
+            <label for="category">РљР°С‚РµРіРѕСЂРёСЏ</label>
             <select id="category" name="categoryId" [(ngModel)]="form.categoryId" (change)="onCategoryChange()">
-              <option value="" disabled>— выберите —</option>
+              <option value="" disabled>вЂ” РІС‹Р±РµСЂРёС‚Рµ вЂ”</option>
               @for (cat of formCategories(); track cat.id) {
                 <option [value]="cat.id">{{ cat.name }}</option>
               }
@@ -122,9 +117,9 @@
 
           @if (formSubcategories().length) {
             <div class="field">
-              <label for="subcategory">Подкатегория</label>
+              <label for="subcategory">РџРѕРґРєР°С‚РµРіРѕСЂРёСЏ</label>
               <select id="subcategory" name="subcategoryId" [(ngModel)]="form.subcategoryId">
-                <option value="">— не указывать —</option>
+                <option value="">вЂ” РЅРµ СѓРєР°Р·С‹РІР°С‚СЊ вЂ”</option>
                 @for (sub of formSubcategories(); track sub.node.id) {
                   <option [value]="sub.node.id">{{ sub.label }}</option>
                 }
@@ -133,42 +128,42 @@
           }
         }
 
-        <div class="field" [class.voice-filled]="voiceHints().date">
-          <label for="date">{{ form.repeat || editingRuleId() ? 'Дата первого платежа' : 'Дата' }}</label>
+        <div class="field">
+          <label for="date">{{ form.repeat || editingRuleId() ? 'Р”Р°С‚Р° РїРµСЂРІРѕРіРѕ РїР»Р°С‚РµР¶Р°' : 'Р”Р°С‚Р°' }}</label>
           <input id="date" name="date" type="date" [(ngModel)]="form.date" (change)="onFormDateChange()" />
         </div>
       </div>
 
       @if (!editingRuleId() && !form.repeat && recurringOptionsForForm().length) {
         <div class="field">
-          <label for="ruleLink">Повторяющаяся операция</label>
+          <label for="ruleLink">РџРѕРІС‚РѕСЂСЏСЋС‰Р°СЏСЃСЏ РѕРїРµСЂР°С†РёСЏ</label>
           <select id="ruleLink" name="ruleId" [(ngModel)]="form.ruleId" (ngModelChange)="onRuleLinkChange()">
-            <option value="">— не повтор —</option>
+            <option value="">вЂ” РЅРµ РїРѕРІС‚РѕСЂ вЂ”</option>
             @for (rule of recurringOptionsForForm(); track rule.id) {
-              <option [value]="rule.id">{{ rule.title }} · {{ curr.format(rule.amount) }}</option>
+              <option [value]="rule.id">{{ rule.title }} В· {{ curr.format(rule.amount) }}</option>
             }
           </select>
           <span class="field-hint">
-            Свяжет операцию с ожидаемым платежом этого дня. Сумма может отличаться.
+            РЎРІСЏР¶РµС‚ РѕРїРµСЂР°С†РёСЋ СЃ РѕР¶РёРґР°РµРјС‹Рј РїР»Р°С‚РµР¶РѕРј СЌС‚РѕРіРѕ РґРЅСЏ. РЎСѓРјРјР° РјРѕР¶РµС‚ РѕС‚Р»РёС‡Р°С‚СЊСЃСЏ.
           </span>
         </div>
       }
 
       @if (form.kind !== 'transfer' && form.date > (todayMarker) && !form.repeat && !editingRuleId()) {
-        <p class="form-notice">Дата в будущем: операция попадёт в календарь-прогноз и зачтётся к балансу, когда наступит.</p>
+        <p class="form-notice">Р”Р°С‚Р° РІ Р±СѓРґСѓС‰РµРј: РѕРїРµСЂР°С†РёСЏ РїРѕРїР°РґС‘С‚ РІ РєР°Р»РµРЅРґР°СЂСЊ-РїСЂРѕРіРЅРѕР· Рё Р·Р°С‡С‚С‘С‚СЃСЏ Рє Р±Р°Р»Р°РЅСЃСѓ, РєРѕРіРґР° РЅР°СЃС‚СѓРїРёС‚.</p>
       }
 
       <div class="form-row">
         <div class="field note-field">
-          <label for="note">{{ form.repeat || editingRuleId() ? 'Название' : 'Заметка' }}</label>
-          <input id="note" name="note" [(ngModel)]="form.note" [placeholder]="form.repeat || editingRuleId() ? 'например, Зарплата' : 'необязательно'" />
+          <label for="note">{{ form.repeat || editingRuleId() ? 'РќР°Р·РІР°РЅРёРµ' : 'Р—Р°РјРµС‚РєР°' }}</label>
+          <input id="note" name="note" [(ngModel)]="form.note" [placeholder]="form.repeat || editingRuleId() ? 'РЅР°РїСЂРёРјРµСЂ, Р—Р°СЂРїР»Р°С‚Р°' : 'РЅРµРѕР±СЏР·Р°С‚РµР»СЊРЅРѕ'" />
         </div>
       </div>
 
       @if (!editingId() && !editingRuleId()) {
         <label class="check repeat-check">
           <input type="checkbox" name="repeat" [(ngModel)]="form.repeat" />
-          Повторять регулярно
+          РџРѕРІС‚РѕСЂСЏС‚СЊ СЂРµРіСѓР»СЏСЂРЅРѕ
         </label>
       }
 
@@ -176,7 +171,7 @@
         <div class="repeat-block">
           <div class="form-row">
             <div class="field">
-              <label for="frequency">Как часто</label>
+              <label for="frequency">РљР°Рє С‡Р°СЃС‚Рѕ</label>
               <select id="frequency" name="frequency" [(ngModel)]="form.frequency">
                 @for (f of frequencies; track f) {
                   <option [value]="f">{{ frequencyLabels[f] }}</option>
@@ -185,11 +180,11 @@
             </div>
             @if (form.frequency === 'custom') {
               <div class="field every-field">
-                <label for="every">Каждые</label>
+                <label for="every">РљР°Р¶РґС‹Рµ</label>
                 <input id="every" name="every" type="number" min="1" step="1" [(ngModel)]="form.every" />
               </div>
               <div class="field">
-                <label for="customUnit">Единица</label>
+                <label for="customUnit">Р•РґРёРЅРёС†Р°</label>
                 <select id="customUnit" name="customUnit" [(ngModel)]="form.customUnit">
                   @for (u of units; track u) {
                     <option [value]="u">{{ unitLabels[u] }}</option>
@@ -198,14 +193,14 @@
               </div>
             }
             <div class="field">
-              <label for="endDate">Повторять до (необязательно)</label>
+              <label for="endDate">РџРѕРІС‚РѕСЂСЏС‚СЊ РґРѕ (РЅРµРѕР±СЏР·Р°С‚РµР»СЊРЅРѕ)</label>
               <input id="endDate" name="endDate" type="date" [(ngModel)]="form.endDate" />
             </div>
           </div>
           <p class="muted small">
-            Платёж появится в календаре и прогнозах. Когда наступит дата, на дашборде появится
-            запрос подтверждения — с возможностью указать фактическую сумму. Только после
-            подтверждения платёж попадёт в журнал.
+            РџР»Р°С‚С‘Р¶ РїРѕСЏРІРёС‚СЃСЏ РІ РєР°Р»РµРЅРґР°СЂРµ Рё РїСЂРѕРіРЅРѕР·Р°С…. РљРѕРіРґР° РЅР°СЃС‚СѓРїРёС‚ РґР°С‚Р°, РЅР° РґР°С€Р±РѕСЂРґРµ РїРѕСЏРІРёС‚СЃСЏ
+            Р·Р°РїСЂРѕСЃ РїРѕРґС‚РІРµСЂР¶РґРµРЅРёСЏ вЂ” СЃ РІРѕР·РјРѕР¶РЅРѕСЃС‚СЊСЋ СѓРєР°Р·Р°С‚СЊ С„Р°РєС‚РёС‡РµСЃРєСѓСЋ СЃСѓРјРјСѓ. РўРѕР»СЊРєРѕ РїРѕСЃР»Рµ
+            РїРѕРґС‚РІРµСЂР¶РґРµРЅРёСЏ РїР»Р°С‚С‘Р¶ РїРѕРїР°РґС‘С‚ РІ Р¶СѓСЂРЅР°Р».
           </p>
         </div>
       }
@@ -215,8 +210,8 @@
       }
 
       <div class="form-actions">
-        <button class="btn" type="submit">{{ editingId() || editingRuleId() ? 'Сохранить' : 'Добавить' }}</button>
-        <button class="btn btn-ghost" type="button" (click)="closeForm()">Отмена</button>
+        <button class="btn" type="submit">{{ editingId() || editingRuleId() ? 'РЎРѕС…СЂР°РЅРёС‚СЊ' : 'Р”РѕР±Р°РІРёС‚СЊ' }}</button>
+        <button class="btn btn-ghost" type="button" (click)="closeForm()">РћС‚РјРµРЅР°</button>
       </div>
     </form>
   }
@@ -225,7 +220,7 @@
 @if (tab() === 'journal') {
   <div class="card">
     <div class="journal-head">
-      <h2 class="card-title">Журнал</h2>
+      <h2 class="card-title">Р–СѓСЂРЅР°Р»</h2>
       <div class="journal-actions">
         @if (uncategorizedCount() || uncategorizedOnly()) {
           <button
@@ -233,9 +228,9 @@
             class="btn btn-ghost btn-sm"
             [class.active]="uncategorizedOnly()"
             (click)="uncategorizedOnly.set(!uncategorizedOnly())"
-            title="Показать операции без категории"
+            title="РџРѕРєР°Р·Р°С‚СЊ РѕРїРµСЂР°С†РёРё Р±РµР· РєР°С‚РµРіРѕСЂРёРё"
           >
-            Без категории
+            Р‘РµР· РєР°С‚РµРіРѕСЂРёРё
             <span class="filter-count">{{ uncategorizedCount() }}</span>
           </button>
         }
@@ -245,7 +240,7 @@
           [class.active]="filtersOpen()"
           (click)="filtersOpen.set(!filtersOpen())"
         >
-          Фильтры
+          Р¤РёР»СЊС‚СЂС‹
           @if (activeFilters()) {
             <span class="filter-count">{{ activeFilters() }}</span>
           }
@@ -256,7 +251,7 @@
     @if (filterPresets().length || hasFilters()) {
       <div class="preset-row">
         @if (filterPresets().length) {
-          <span class="preset-label">Мои фильтры</span>
+          <span class="preset-label">РњРѕРё С„РёР»СЊС‚СЂС‹</span>
         }
         @for (preset of filterPresets(); track preset.id) {
           <span class="preset-chip" [class.active]="presetActive(preset)">
@@ -267,14 +262,14 @@
               type="button"
               class="preset-x"
               (click)="removePreset(preset.id)"
-              aria-label="Удалить фильтр"
+              aria-label="РЈРґР°Р»РёС‚СЊ С„РёР»СЊС‚СЂ"
             >
-              ×
+              Г—
             </button>
           </span>
         }
         @if (hasFilters()) {
-          <button type="button" class="preset-save" (click)="savePreset()">+ Сохранить</button>
+          <button type="button" class="preset-save" (click)="savePreset()">+ РЎРѕС…СЂР°РЅРёС‚СЊ</button>
         }
       </div>
     }
@@ -282,7 +277,7 @@
     @if (uncategorizedOnly()) {
       <div class="uncat-toolbar">
         <span class="muted small">
-          Правила применятся к операциям ниже. Совпавшие сразу получат категорию и исчезнут из списка.
+          РџСЂР°РІРёР»Р° РїСЂРёРјРµРЅСЏС‚СЃСЏ Рє РѕРїРµСЂР°С†РёСЏРј РЅРёР¶Рµ. РЎРѕРІРїР°РІС€РёРµ СЃСЂР°Р·Сѓ РїРѕР»СѓС‡Р°С‚ РєР°С‚РµРіРѕСЂРёСЋ Рё РёСЃС‡РµР·РЅСѓС‚ РёР· СЃРїРёСЃРєР°.
         </span>
         <button
           type="button"
@@ -290,7 +285,7 @@
           [disabled]="applyingRules()"
           (click)="applyRulesToUncategorized()"
         >
-          {{ applyingRules() ? 'Применяю…' : 'Обновить автоматически' }}
+          {{ applyingRules() ? 'РџСЂРёРјРµРЅСЏСЋвЂ¦' : 'РћР±РЅРѕРІРёС‚СЊ Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё' }}
         </button>
       </div>
     }
@@ -301,11 +296,11 @@
         type="search"
         [value]="query()"
         (input)="query.set($any($event.target).value)"
-        placeholder="Поиск: заметка, категория, счёт, сумма"
-        aria-label="Поиск по журналу"
+        placeholder="РџРѕРёСЃРє: Р·Р°РјРµС‚РєР°, РєР°С‚РµРіРѕСЂРёСЏ, СЃС‡С‘С‚, СЃСѓРјРјР°"
+        aria-label="РџРѕРёСЃРє РїРѕ Р¶СѓСЂРЅР°Р»Сѓ"
       />
       @if (query()) {
-        <button type="button" class="search-clear" (click)="query.set('')" aria-label="Очистить поиск">
+        <button type="button" class="search-clear" (click)="query.set('')" aria-label="РћС‡РёСЃС‚РёС‚СЊ РїРѕРёСЃРє">
           <app-icon name="close" />
         </button>
       }
@@ -314,26 +309,26 @@
     @if (filtersOpen()) {
       <div class="journal-filters">
         <div class="seg">
-          <button type="button" [class.active]="kindFilter() === 'all'" (click)="kindFilter.set('all')">Все</button>
-          <button type="button" [class.active]="kindFilter() === 'expense'" (click)="kindFilter.set('expense')">Расходы</button>
-          <button type="button" [class.active]="kindFilter() === 'income'" (click)="kindFilter.set('income')">Доходы</button>
-          <button type="button" [class.active]="kindFilter() === 'transfer'" (click)="kindFilter.set('transfer')">Переводы</button>
+          <button type="button" [class.active]="kindFilter() === 'all'" (click)="kindFilter.set('all')">Р’СЃРµ</button>
+          <button type="button" [class.active]="kindFilter() === 'expense'" (click)="kindFilter.set('expense')">Р Р°СЃС…РѕРґС‹</button>
+          <button type="button" [class.active]="kindFilter() === 'income'" (click)="kindFilter.set('income')">Р”РѕС…РѕРґС‹</button>
+          <button type="button" [class.active]="kindFilter() === 'transfer'" (click)="kindFilter.set('transfer')">РџРµСЂРµРІРѕРґС‹</button>
         </div>
         <div class="filter-selects">
-          <select [value]="accountFilter()" (change)="accountFilter.set($any($event.target).value)" aria-label="Счёт">
-            <option value="all">Все счета</option>
+          <select [value]="accountFilter()" (change)="accountFilter.set($any($event.target).value)" aria-label="РЎС‡С‘С‚">
+            <option value="all">Р’СЃРµ СЃС‡РµС‚Р°</option>
             @for (acc of accounts(); track acc.id) {
               <option [value]="acc.id">{{ acc.name }}</option>
             }
           </select>
-          <select [value]="monthFilter()" (change)="monthFilter.set($any($event.target).value)" aria-label="Месяц">
-            <option value="all">Все месяцы</option>
+          <select [value]="monthFilter()" (change)="monthFilter.set($any($event.target).value)" aria-label="РњРµСЃСЏС†">
+            <option value="all">Р’СЃРµ РјРµСЃСЏС†С‹</option>
             @for (month of months(); track month) {
               <option [value]="month">{{ monthLabel(month) }}</option>
             }
           </select>
           @if (hasFilters()) {
-            <button type="button" class="btn btn-ghost btn-sm" (click)="resetFilters()">Сбросить</button>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="resetFilters()">РЎР±СЂРѕСЃРёС‚СЊ</button>
           }
         </div>
       </div>
@@ -350,7 +345,7 @@
                   <span class="positive">+{{ money(group.income) }}</span>
                 }
                 @if (group.expense) {
-                  <span class="negative">−{{ money(group.expense) }}</span>
+                  <span class="negative">в€’{{ money(group.expense) }}</span>
                 }
               </span>
             </div>
@@ -368,16 +363,16 @@
                   <div class="row-title">
                     {{ categoryName(tx) }}
                     @if (isBankOp(tx)) {
-                      <span class="badge badge-bank">банк</span>
+                      <span class="badge badge-bank">Р±Р°РЅРє</span>
                     }
                   </div>
                   <div class="row-sub">
-                    {{ accountName(tx.accountId) }}{{ tx.kind === 'transfer' ? ' → ' + accountName(tx.toAccountId) : '' }}{{ tx.note ? ' · ' + tx.note : '' }}
+                    {{ accountName(tx.accountId) }}{{ tx.kind === 'transfer' ? ' в†’ ' + accountName(tx.toAccountId) : '' }}{{ tx.note ? ' В· ' + tx.note : '' }}
                   </div>
                 </div>
                 <span class="row-amount" [class]="amountClass(tx.kind)">{{ signed(tx) }}</span>
-                <button class="btn btn-ghost btn-sm" (click)="edit(tx)">Изменить</button>
-                <button class="btn btn-danger btn-sm" (click)="remove(tx)" aria-label="Удалить операцию" title="Удалить операцию">
+                <button class="btn btn-ghost btn-sm" (click)="edit(tx)">РР·РјРµРЅРёС‚СЊ</button>
+                <button class="btn btn-danger btn-sm" (click)="remove(tx)" aria-label="РЈРґР°Р»РёС‚СЊ РѕРїРµСЂР°С†РёСЋ" title="РЈРґР°Р»РёС‚СЊ РѕРїРµСЂР°С†РёСЋ">
                   <app-icon name="close" />
                 </button>
                 @if (uncategorizedOnly() && tx.kind !== 'transfer') {
@@ -386,16 +381,16 @@
                       <span class="uncat-merchant">
                         {{ bankMerchant(tx) }}
                         @if (similarCount(tx)) {
-                          <span class="uncat-similar">ещё {{ similarCount(tx) }}</span>
+                          <span class="uncat-similar">РµС‰С‘ {{ similarCount(tx) }}</span>
                         }
                       </span>
                     }
                     <select
                       [value]="pendingOf(tx.id).categoryId"
                       (change)="setPendingCategory(tx, $any($event.target).value)"
-                      aria-label="Категория"
+                      aria-label="РљР°С‚РµРіРѕСЂРёСЏ"
                     >
-                      <option value="">— категория —</option>
+                      <option value="">вЂ” РєР°С‚РµРіРѕСЂРёСЏ вЂ”</option>
                       @for (cat of categoriesFor(tx); track cat.id) {
                         <option [value]="cat.id">{{ cat.name }}</option>
                       }
@@ -404,9 +399,9 @@
                       <select
                         [value]="pendingOf(tx.id).subcategoryId"
                         (change)="setPendingSubcategory(tx, $any($event.target).value)"
-                        aria-label="Подкатегория"
+                        aria-label="РџРѕРґРєР°С‚РµРіРѕСЂРёСЏ"
                       >
-                        <option value="">— подкатегория —</option>
+                        <option value="">вЂ” РїРѕРґРєР°С‚РµРіРѕСЂРёСЏ вЂ”</option>
                         @for (sub of pendingSubcategories(tx); track sub.node.id) {
                           <option [value]="sub.node.id">{{ sub.label }}</option>
                         }
@@ -418,7 +413,7 @@
                       [disabled]="!pendingOf(tx.id).categoryId"
                       (click)="saveInlineCategory(tx)"
                     >
-                      Сохранить
+                      РЎРѕС…СЂР°РЅРёС‚СЊ
                     </button>
                   </div>
                 }
@@ -429,37 +424,37 @@
       </div>
       @if (hasMoreDays()) {
         <button type="button" class="btn btn-ghost btn-block show-more" (click)="showMoreDays()">
-          Показать ещё
+          РџРѕРєР°Р·Р°С‚СЊ РµС‰С‘
         </button>
       }
     } @else if (hasFilters()) {
       <div class="empty-state">
-        Ничего не найдено.
-        <button type="button" class="btn btn-ghost btn-sm" (click)="resetFilters()">Сбросить фильтры</button>
+        РќРёС‡РµРіРѕ РЅРµ РЅР°Р№РґРµРЅРѕ.
+        <button type="button" class="btn btn-ghost btn-sm" (click)="resetFilters()">РЎР±СЂРѕСЃРёС‚СЊ С„РёР»СЊС‚СЂС‹</button>
       </div>
     } @else {
-      <div class="empty-state">Пока пусто. Нажмите «+ Новая операция».</div>
+      <div class="empty-state">РџРѕРєР° РїСѓСЃС‚Рѕ. РќР°Р¶РјРёС‚Рµ В«+ РќРѕРІР°СЏ РѕРїРµСЂР°С†РёСЏВ».</div>
     }
   </div>
 } @else {
   <div class="card">
-    <h2 class="card-title">Повторяющиеся</h2>
+    <h2 class="card-title">РџРѕРІС‚РѕСЂСЏСЋС‰РёРµСЃСЏ</h2>
 
     @if (recurringSuggestions().length) {
       <div class="suggestions">
-        <div class="mask-title">Похоже на регулярные</div>
+        <div class="mask-title">РџРѕС…РѕР¶Рµ РЅР° СЂРµРіСѓР»СЏСЂРЅС‹Рµ</div>
         <div class="rows">
           @for (item of recurringSuggestions(); track item.id) {
             <div class="row">
               <div class="row-main">
                 <div class="row-title">{{ item.title }}</div>
                 <div class="row-sub">
-                  {{ curr.format(item.amount) }} · повторений: {{ item.occurrences }} · примерно
-                  {{ item.day }} числа · далее {{ formatDay(item.nextDate) }}
+                  {{ curr.format(item.amount) }} В· РїРѕРІС‚РѕСЂРµРЅРёР№: {{ item.occurrences }} В· РїСЂРёРјРµСЂРЅРѕ
+                  {{ item.day }} С‡РёСЃР»Р° В· РґР°Р»РµРµ {{ formatDay(item.nextDate) }}
                 </div>
               </div>
               <button class="btn btn-sm" type="button" (click)="addRecurringSuggestion(item)">
-                Создать
+                РЎРѕР·РґР°С‚СЊ
               </button>
             </div>
           }
@@ -475,41 +470,36 @@
             <div class="row-main">
               <div class="row-title">
                 {{ rule.title }}
-                <span class="badge">повтор</span>
+                <span class="badge">РїРѕРІС‚РѕСЂ</span>
               </div>
               <div class="row-sub">
-                {{ frequencyOf(rule) }} · {{ accountName(rule.accountId) }}{{ rule.kind === 'transfer' ? ' → ' + accountName(rule.toAccountId) : '' }}
+                {{ frequencyOf(rule) }} В· {{ accountName(rule.accountId) }}{{ rule.kind === 'transfer' ? ' в†’ ' + accountName(rule.toAccountId) : '' }}
                 @if (ruleCategoryName(rule)) {
-                  · {{ ruleCategoryName(rule) }}
+                  В· {{ ruleCategoryName(rule) }}
                 }
               </div>
               <div class="row-sub">
                 @if (nextDate(rule); as next) {
-                  далее: {{ formatDay(next) }}
+                  РґР°Р»РµРµ: {{ formatDay(next) }}
                 } @else {
-                  вхождений больше нет
+                  РІС…РѕР¶РґРµРЅРёР№ Р±РѕР»СЊС€Рµ РЅРµС‚
                 }
               </div>
             </div>
             <span class="row-amount" [class]="amountClass(rule.kind)">
-              {{ rule.kind === 'income' ? '+' : rule.kind === 'expense' ? '−' : '' }}{{ money(rule.amount) }}
+              {{ rule.kind === 'income' ? '+' : rule.kind === 'expense' ? 'в€’' : '' }}{{ money(rule.amount) }}
             </span>
-            <button class="btn btn-ghost btn-sm" (click)="editRule(rule)">Изменить</button>
-            <button class="btn btn-danger btn-sm" (click)="removeRule(rule)" aria-label="Удалить правило" title="Удалить правило">
+            <button class="btn btn-ghost btn-sm" (click)="editRule(rule)">РР·РјРµРЅРёС‚СЊ</button>
+            <button class="btn btn-danger btn-sm" (click)="removeRule(rule)" aria-label="РЈРґР°Р»РёС‚СЊ РїСЂР°РІРёР»Рѕ" title="РЈРґР°Р»РёС‚СЊ РїСЂР°РІРёР»Рѕ">
               <app-icon name="close" />
             </button>
           </div>
         }
       </div>
     } @else {
-      <div class="empty-state">Регулярных платежей нет. При создании операции включите «Повторять регулярно» — например, для зарплаты или аренды.</div>
+      <div class="empty-state">Р РµРіСѓР»СЏСЂРЅС‹С… РїР»Р°С‚РµР¶РµР№ РЅРµС‚. РџСЂРё СЃРѕР·РґР°РЅРёРё РѕРїРµСЂР°С†РёРё РІРєР»СЋС‡РёС‚Рµ В«РџРѕРІС‚РѕСЂСЏС‚СЊ СЂРµРіСѓР»СЏСЂРЅРѕВ» вЂ” РЅР°РїСЂРёРјРµСЂ, РґР»СЏ Р·Р°СЂРїР»Р°С‚С‹ РёР»Рё Р°СЂРµРЅРґС‹.</div>
     }
   </div>
 }
 
-<app-voice-input
-  [open]="voiceOpen()"
-  (closed)="closeVoice()"
-  (submitted)="applyVoice($event)"
-/>
 

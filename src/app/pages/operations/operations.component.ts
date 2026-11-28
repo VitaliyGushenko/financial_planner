@@ -17,8 +17,6 @@ import { ModalComponent } from '../../ui/modal.component';
 import { IconComponent } from '../../ui/icon.component';
 import { categoryIconName } from '../../ui/category-icons';
 import { ToastService } from '../../ui/toast.service';
-import { VoiceInputComponent } from '../../ui/voice-input.component';
-import { parseVoice, VoiceField } from '../../core/voice/parse-voice';
 import { occurrencesOfRule } from '../../core/projection';
 import { Category, CustomUnit, Frequency, OperationKind, RecurringRule, Transaction, TransactionDraft } from '../../core/models';
 import { flattenSubcategories, subcategoryLabel, FlatSubcategory } from '../../core/category-tree';
@@ -44,7 +42,7 @@ const PRESETS_KEY = 'financial-planner.filter-presets.v1';
  */
 @Component({
   selector: 'app-operations',
-  imports: [FormsModule, RouterLink, ModalComponent, VoiceInputComponent, IconComponent],
+  imports: [FormsModule, RouterLink, ModalComponent, IconComponent],
   templateUrl: './operations.component.html',
   styleUrl: './operations.component.less',
 })
@@ -440,12 +438,6 @@ export class OperationsComponent {
 
   readonly formError = signal('');
 
-  /** Открыто ли окно голосового ввода. */
-  readonly voiceOpen = signal(false);
-  /** Поля, заполненные из речи: подсвечиваем — их нужно проверить. */
-  readonly voiceHints = signal<Partial<Record<VoiceField, boolean>>>({});
-  readonly voiceNotice = signal('');
-
   // Обычные методы, а не computed: form.kind — не сигнал, computed бы закэшировал список.
   formCategories(): Category[] {
     return this.form.kind === 'income'
@@ -582,53 +574,6 @@ export class OperationsComponent {
     this.formOpen.set(true);
   }
 
-  openVoice(): void {
-    this.resetForm();
-    this.voiceOpen.set(true);
-  }
-
-  closeVoice(): void {
-    this.voiceOpen.set(false);
-  }
-
-  /**
-   * Заполнить форму по фразе. Ничего не сохраняем: пользователь проверяет
-   * подсвеченные поля и подтверждает кнопкой «Добавить».
-   */
-  applyVoice(text: string): void {
-    const draft = parseVoice(text, {
-      categories: this.categoriesService.categories(),
-      accounts: this.accounts(),
-      today: todayKey(),
-    });
-
-    this.resetForm();
-    this.form = {
-      kind: draft.kind,
-      amount: draft.amount,
-      accountId: draft.accountId,
-      toAccountId: draft.toAccountId,
-      categoryId: draft.categoryId,
-      subcategoryId: draft.subcategoryId,
-      date: draft.date,
-      note: draft.note,
-      ruleId: '',
-      repeat: false,
-      frequency: 'monthly',
-      every: 1,
-      customUnit: 'months',
-      endDate: '',
-    };
-    this.voiceHints.set(draft.hints);
-    this.voiceNotice.set(
-      draft.unresolved.length
-        ? `Заполнено голосом. Проверьте поля и укажите: ${draft.unresolved.join(', ')}.`
-        : 'Заполнено голосом. Проверьте поля перед сохранением.',
-    );
-    this.voiceOpen.set(false);
-    this.formOpen.set(true);
-  }
-
   closeForm(): void {
     this.formOpen.set(false);
     this.resetForm();
@@ -653,8 +598,6 @@ export class OperationsComponent {
       endDate: '',
     };
     this.formError.set('');
-    this.voiceHints.set({});
-    this.voiceNotice.set('');
     this.formOpen.set(true);
   }
 
@@ -677,8 +620,6 @@ export class OperationsComponent {
       endDate: rule.endDate ?? '',
     };
     this.formError.set('');
-    this.voiceHints.set({});
-    this.voiceNotice.set('');
     this.formOpen.set(true);
   }
 
@@ -768,8 +709,6 @@ export class OperationsComponent {
       endDate: '',
     };
     this.formError.set('');
-    this.voiceHints.set({});
-    this.voiceNotice.set('');
   }
 
   // ----- Отображение списков -----
