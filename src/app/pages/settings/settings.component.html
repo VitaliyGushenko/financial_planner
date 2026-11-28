@@ -150,8 +150,26 @@
     @if (inboxCount()) {
       <span class="badge badge-expense">входящих: {{ inboxCount() }}</span>
     }
+    <span
+      class="badge"
+      [class.badge-expense]="bankHealth().tone === 'bad'"
+      [class.badge-warn]="bankHealth().tone === 'warn'"
+    >
+      {{ bankHealth().text }}
+    </span>
     <a class="bank-link" [routerLink]="['/operations']" [queryParams]="{ uncategorized: 1 }">Разметить операции →</a>
   </div>
+
+  @if (bankHealth().tone === 'bad') {
+    <p class="form-notice">
+      Операции из банка ещё не приходили. Проверьте в приложении-компаньоне доступ к уведомлениям,
+      выбранные банки и работу в фоне.
+    </p>
+  } @else if (bankHealth().tone === 'warn') {
+    <p class="form-notice">
+      Последняя операция из банка была {{ bankHealth().days }} дн. назад — проверьте компаньон.
+    </p>
+  }
 
   <div class="mask-block">
     <div class="mask-title">Счёт для операций из банка</div>

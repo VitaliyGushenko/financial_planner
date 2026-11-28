@@ -23,7 +23,7 @@ import { buildBackup, downloadText, transactionsToCsv, Backup, BackupInput } fro
 import { ImportPlan, ParsedRow, parseBackupFile, parseTransactionsCsv, planImport } from '../../core/import';
 import { BackupService, AutoBackupInfo } from '../../core/backup.service';
 import { ToastService } from '../../ui/toast.service';
-import { todayKey } from '../../core/day-key';
+import { todayKey, diffInDays } from '../../core/day-key';
 import { validatePasswordChange } from '../../core/password';
 import { firebaseErrorMessage } from '../../core/firebase-error-map';
 import { IconComponent, IconName } from '../../ui/icon.component';
@@ -94,6 +94,31 @@ export class SettingsComponent {
         : null;
       return { account, mark, result };
     });
+  });
+
+  /** Последняя операция, созданная Android-компаньоном. */
+  readonly lastBankTransaction = computed(() => {
+    const bank = this.transactionsService
+      .transactions()
+      .filter((tx) => tx.source === 'bank');
+    return bank.sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
+  });
+
+  readonly bankHealth = computed<{
+    tone: 'ok' | 'warn' | 'bad';
+    text: string;
+    days: number | null;
+  }>(() => {
+    const last = this.lastBankTransaction();
+    if (!last) {
+      return { tone: 'bad', text: 'из банка: нет операций', days: null };
+    }
+    const days = diffInDays(todayKey(), last.date);
+    const label = `${last.date.slice(8, 10)}.${last.date.slice(5, 7)}`;
+    if (days > 3) {
+      return { tone: 'warn', text: `из банка: ${label}`, days };
+    }
+    return { tone: 'ok', text: `из банка: ${label}`, days };
   });
 
   formatBankMark(at: Date): string {
