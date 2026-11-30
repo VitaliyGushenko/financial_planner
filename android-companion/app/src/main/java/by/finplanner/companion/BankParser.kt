@@ -6,6 +6,7 @@ package by.finplanner.companion
  * Примеры:
  *  OPLATA 62.46 BYN  KARTA #1310 DATA 24.11.2026 21:06:56 BAPB - OPLATA USLUG>MINSK>BLR OSTATOK 2366.19 BYN
  *  NALICHNYE 125.00 BYN  KARTA #1310 DATA 23.11.2026 17:51:08 SHOP OAO VESTA BR.795/ >VITEBSK>BY OSTATOK 1256.31 BYN
+ *  SPISANIE SO SCHETA 2.25 BYN KARTA #1310 OSTATOK 1866.88 BYN
  *  ZACHISLENIE NA SCHET KARTA #7880 DATA 24.11.2026 12:08:03 SUMMA 1182.00 BYN OSTATOK 2428.65 BYN
  */
 object BankParser {
@@ -23,7 +24,7 @@ object BankParser {
     private val dateRegex = Regex("""DATA\s+(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2}):(\d{2})""")
     private val cardRegex = Regex("""KARTA\s+#(\d{4})""")
     private val balanceRegex = Regex("""OSTATOK\s+([0-9]+[.,][0-9]{2})""")
-    private val expenseRegex = Regex("""(OPLATA|NALICHNYE|SPISANIE)\s+([0-9]+[.,][0-9]{1,2})\s+BYN""")
+    private val expenseRegex = Regex("""(OPLATA|NALICHNYE|SPISANIE(?:\s+SO\s+SCHETA)?)\s+([0-9]+[.,][0-9]{1,2})\s+BYN""")
     private val reversalRegex = Regex("""OTMENA\s+OPLATA\s+([0-9]+[.,][0-9]{1,2})\s+BYN""")
     private val depositRegex = Regex("""POPOLNENIE\s+([0-9]+[.,][0-9]{1,2})\s+BYN""")
     private val incomeRegex = Regex("""ZACHISLENIE.*?SUMMA\s+([0-9]+[.,][0-9]{1,2})\s+BYN""")

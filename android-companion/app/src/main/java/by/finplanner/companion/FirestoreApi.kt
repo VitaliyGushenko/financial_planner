@@ -168,13 +168,20 @@ class FirestoreApi(private val auth: AuthApi) {
             "postedAt",
             JSONObject().put("timestampValue", isoNow())
         )
+        // Один и тот же текст не должен занимать несколько строк во «Входящих».
+        val docId = sha1("$packageName|$reason|$text")
         val result = Api.post(
-            "$root/users/$uid/bankInbox",
+            "$root/users/$uid/bankInbox?documentId=$docId",
             JSONObject().put("fields", fields).toString(),
             token,
         )
-        return result.code in 200..299
+        return result.code in 200..299 || result.code == 409
     }
+
+    private fun sha1(value: String): String =
+        java.security.MessageDigest.getInstance("SHA-1")
+            .digest(value.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
 
     private fun isoNow(): String =
         java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US)

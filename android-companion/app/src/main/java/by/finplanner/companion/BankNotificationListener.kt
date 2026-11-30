@@ -101,7 +101,24 @@ class BankNotificationListener : NotificationListenerService() {
         val dateKey = parsed.dateKey
             ?: SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(postedAt))
         val timeIso = parsed.timeIso ?: isoUtc(postedAt)
-        val docId = sha1("$pkg|$postedAt|$full")
+
+        // Ключ по содержимому операции: повторная доставка того же пуша даст тот же id,
+        // и Firestore ответит «уже существует» вместо второй операции.
+        val docId = if (parsed.balance != null || parsed.timeIso != null) {
+            sha1(
+                listOf(
+                    pkg,
+                    parsed.kind,
+                    money(parsed.amount),
+                    parsed.cardMask ?: "-",
+                    parsed.balance?.let { money(it) } ?: "-",
+                    parsed.timeIso ?: "-",
+                    parsed.merchant ?: "-",
+                ).joinToString("|")
+            )
+        } else {
+            sha1("$pkg|$postedAt|$full")
+        }
         val delta = if (parsed.kind == "income") parsed.amount else -parsed.amount
 
         val tx = FirestoreApi.NewTransaction(
