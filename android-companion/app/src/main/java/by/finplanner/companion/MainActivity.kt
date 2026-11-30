@@ -389,7 +389,11 @@ class MainActivity : Activity() {
                     downloadedFile = null
                     updateStatus = null
                 } else if (manual) {
-                    updateStatus = "Обновлений нет — установлена последняя версия"
+                    updateStatus = if (release == null) {
+                        "Не удалось проверить обновления — нет сети или GitHub недоступен"
+                    } else {
+                        "Обновлений нет — установлена последняя версия"
+                    }
                 }
                 render()
             }

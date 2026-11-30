@@ -55,7 +55,9 @@ class Updater(private val activity: Activity, private val prefs: Prefs) {
         } catch (error: Exception) {
             return null
         }
-        // GitHub отдаёт релизы от новых к старым — берём первый подходящий.
+        // GitHub отдаёт релизы не по дате публикации: 1.9 может стоять выше 1.10.
+        // Поэтому выбираем релиз с максимальной версией, а не первый в списке.
+        var best: Release? = null
         for (index in 0 until releases.length()) {
             val release = releases.optJSONObject(index) ?: continue
             if (release.optBoolean("draft")) {
@@ -65,21 +67,27 @@ class Updater(private val activity: Activity, private val prefs: Prefs) {
             if (!tag.startsWith(TAG_PREFIX)) {
                 continue
             }
+            val version = tag.removePrefix(TAG_PREFIX)
+            val current = best
+            if (current != null && compareVersions(version, current.version) <= 0) {
+                continue
+            }
             val assets = release.optJSONArray("assets") ?: continue
             for (assetIndex in 0 until assets.length()) {
                 val asset = assets.optJSONObject(assetIndex) ?: continue
                 val name = asset.optString("name")
                 if (name.endsWith(".apk", ignoreCase = true)) {
-                    return Release(
-                        version = tag.removePrefix(TAG_PREFIX),
+                    best = Release(
+                        version = version,
                         apkUrl = asset.optString("browser_download_url"),
                         apkName = name,
                         apkSize = asset.optLong("size"),
                     )
+                    break
                 }
             }
         }
-        return null
+        return best
     }
 
     /** Возвращает релиз, только если он новее установленного. */
