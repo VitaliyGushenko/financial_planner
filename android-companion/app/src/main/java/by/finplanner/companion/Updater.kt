@@ -28,6 +28,10 @@ class Updater(private val activity: Activity, private val prefs: Prefs) {
 
     private data class HttpResult(val code: Int, val body: String)
 
+    /** Причина последней неудачи — показывается в интерфейсе вместо общего текста. */
+    var lastError: String? = null
+        private set
+
     /** Версия установленного приложения, например «1.2». */
     @Suppress("DEPRECATION")
     fun currentVersion(): String {
@@ -40,19 +44,34 @@ class Updater(private val activity: Activity, private val prefs: Prefs) {
 
     /** Последний релиз `companion-*` на GitHub или null, если сети или релиза нет. */
     fun latest(): Release? {
+        lastError = null
+        fetchFromApi()?.let { return it }
+        // API GitHub может быть недоступен или упереться в лимит запросов с общего IP.
+        // Лента релизов на github.com отдаётся без авторизации и лимитов.
+        fetchFromFeed()?.let { return it }
+        return null
+    }
+
+    private fun fetchFromApi(): Release? {
         val response = request(
             RELEASES_URL,
             mapOf(
                 "Accept" to "application/vnd.github+json",
-                "User-Agent" to "financial-planner-companion",
+                "User-Agent" to USER_AGENT,
             ),
-        ) ?: return null
+        )
+        if (response == null) {
+            lastError = "нет связи с api.github.com"
+            return null
+        }
         if (response.code != 200) {
+            lastError = "api.github.com ответил HTTP ${response.code}"
             return null
         }
         val releases = try {
             JSONArray(response.body)
         } catch (error: Exception) {
+            lastError = "не удалось разобрать ответ GitHub"
             return null
         }
         // GitHub отдаёт релизы не по дате публикации: 1.9 может стоять выше 1.10.
@@ -87,7 +106,46 @@ class Updater(private val activity: Activity, private val prefs: Prefs) {
                 }
             }
         }
+        if (best == null) {
+            lastError = "в ответе GitHub нет APK companion"
+        }
         return best
+    }
+
+    private fun fetchFromFeed(): Release? {
+        val response = request(FEED_URL, mapOf("User-Agent" to USER_AGENT))
+        if (response == null) {
+            lastError = listOfNotNull(lastError, "нет связи с github.com").joinToString("; ")
+            return null
+        }
+        if (response.code != 200) {
+            lastError = listOfNotNull(lastError, "github.com ответил HTTP ${response.code}")
+                .joinToString("; ")
+            return null
+        }
+        val tags = TAG_REGEX.findAll(response.body)
+            .map { it.groupValues[1] }
+            .distinct()
+            .toList()
+        val latestTag = tags.maxWithOrNull(
+            Comparator { a, b ->
+                compareVersions(a.removePrefix(TAG_PREFIX), b.removePrefix(TAG_PREFIX))
+            }
+        )
+        if (latestTag == null) {
+            lastError = listOfNotNull(lastError, "в ленте GitHub нет релизов companion")
+                .joinToString("; ")
+            return null
+        }
+        val version = latestTag.removePrefix(TAG_PREFIX)
+        // Имя APK в релизах формируется workflow по шаблону.
+        return Release(
+            version = version,
+            apkUrl = "https://github.com/$REPO/releases/download/$latestTag/" +
+                "financial-planner-companion-$version.apk",
+            apkName = "financial-planner-companion-$version.apk",
+            apkSize = 0L,
+        )
     }
 
     /** Возвращает релиз, только если он новее установленного. */
@@ -200,7 +258,10 @@ class Updater(private val activity: Activity, private val prefs: Prefs) {
     companion object {
         private const val REPO = "VitaliyGushenko/financial_planner"
         private const val TAG_PREFIX = "companion-v"
+        private const val USER_AGENT = "financial-planner-companion"
         private const val RELEASES_URL = "https://api.github.com/repos/$REPO/releases?per_page=20"
+        private const val FEED_URL = "https://github.com/$REPO/releases.atom"
+        private val TAG_REGEX = Regex("""releases/tag/(companion-v[0-9][0-9.]*)""")
         private const val APK_MIME = "application/vnd.android.package-archive"
         private const val CHECK_INTERVAL = 6 * 60 * 60 * 1000L
 

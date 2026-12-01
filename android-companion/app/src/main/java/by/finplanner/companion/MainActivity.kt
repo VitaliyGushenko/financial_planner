@@ -400,6 +400,19 @@ class MainActivity : Activity() {
 
     // ---------- Обновления ----------
 
+    private fun openReleasesPage() {
+        try {
+            startActivity(
+                Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://github.com/VitaliyGushenko/financial_planner/releases"),
+                )
+            )
+        } catch (error: Exception) {
+            toast("Не удалось открыть браузер: ${error.message}")
+        }
+    }
+
     private fun addUpdateCard() {
         val available = update
         val card = LinearLayout(this).apply {
@@ -445,6 +458,10 @@ class MainActivity : Activity() {
                 render()
             }
             card.addView(later)
+
+            val manual = textButton("Открыть релизы на GitHub")
+            manual.setOnClickListener { openReleasesPage() }
+            card.addView(manual)
         } else {
             card.addView(hint("Приложение проверяет обновления при запуске.", top = 10))
             val check = secondaryButton(
@@ -456,6 +473,11 @@ class MainActivity : Activity() {
             }
             check.setOnClickListener { checkUpdates(manual = true) }
             card.addView(check)
+
+            // Запасной путь, если GitHub API недоступен: скачать APK из релизов вручную.
+            val manual = textButton("Открыть релизы на GitHub")
+            manual.setOnClickListener { openReleasesPage() }
+            card.addView(manual)
         }
 
         if (!updateStatus.isNullOrBlank()) {
@@ -497,7 +519,12 @@ class MainActivity : Activity() {
                     updateStatus = null
                 } else if (manual) {
                     updateStatus = if (release == null) {
-                        "Не удалось проверить обновления — нет сети или GitHub недоступен"
+                        val reason = updater.lastError
+                        if (reason.isNullOrBlank()) {
+                            "Не удалось проверить обновления — нет сети или GitHub недоступен"
+                        } else {
+                            "Не удалось проверить обновления: $reason"
+                        }
                     } else {
                         "Обновлений нет — установлена последняя версия"
                     }
