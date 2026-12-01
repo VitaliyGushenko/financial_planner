@@ -2,11 +2,15 @@ package by.finplanner.companion
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
+import android.service.notification.NotificationListenerService
 import android.text.InputType
 import android.view.Gravity
 import android.view.ViewGroup
@@ -18,6 +22,9 @@ import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Единственный экран: вход, доступ к уведомлениям, выбор банков, проверка, обновления, журнал.
@@ -76,6 +83,7 @@ class MainActivity : Activity() {
         } else {
             addAccountCard()
             addAccessCard()
+            addBackgroundCard()
             addBanksCard()
             addCheckCard()
         }
@@ -227,6 +235,26 @@ class MainActivity : Activity() {
                 else "Без этого доступа операции не будут приходить."
             )
         )
+        if (enabled) {
+            val connectedAt = prefs.listenerConnectedAt
+            card.addView(
+                hint(
+                    if (connectedAt > 0) "Последнее подключение службы: ${formatTime(connectedAt)}."
+                    else "Служба включена, но ещё не подключалась — нажмите «Перезапустить службу»."
+                )
+            )
+            val lastPush = prefs.lastPushAt
+            card.addView(
+                hint(
+                    if (lastPush > 0) {
+                        val pkg = prefs.lastPushPackage?.substringAfterLast('.') ?: "банк"
+                        "Последний пуш: ${formatTime(lastPush)} ($pkg)."
+                    } else {
+                        "Пушей от выбранных банков пока не было."
+                    }
+                )
+            )
+        }
         val open = if (enabled) secondaryButton("Настроить доступ")
         else primaryButton("Открыть настройки доступа")
         open.setOnClickListener {
@@ -237,7 +265,86 @@ class MainActivity : Activity() {
             }
         }
         card.addView(open)
+        val restart = secondaryButton("Перезапустить службу")
+        restart.setOnClickListener { restartListener() }
+        card.addView(restart)
         content.addView(card)
+    }
+
+    private fun addBackgroundCard() {
+        val card = card("Фоновая работа")
+        val unrestricted = isBatteryUnrestricted()
+        card.addView(
+            pill(
+                if (unrestricted) "Без ограничений" else "Система может останавливать",
+                unrestricted,
+            )
+        )
+        card.addView(
+            hint(
+                if (unrestricted) "Android не будет усыплять службу уведомлений."
+                else "Разрешите работу без ограничений — иначе Android может остановить прослушивание."
+            )
+        )
+        if (!unrestricted) {
+            val allow = primaryButton("Разрешить работу в фоне")
+            allow.setOnClickListener { requestBatteryExemption() }
+            card.addView(allow)
+        }
+        val settings = secondaryButton("Настройки батареи")
+        settings.setOnClickListener { openAppSettings() }
+        card.addView(settings)
+        content.addView(card)
+    }
+
+    private fun isBatteryUnrestricted(): Boolean {
+        val power = getSystemService(POWER_SERVICE) as PowerManager
+        return power.isIgnoringBatteryOptimizations(packageName)
+    }
+
+    private fun requestBatteryExemption() {
+        try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:$packageName"),
+                )
+            )
+        } catch (error: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } catch (fallback: Exception) {
+                openAppSettings()
+            }
+        }
+    }
+
+    private fun openAppSettings() {
+        try {
+            startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:$packageName"),
+                )
+            )
+        } catch (error: Exception) {
+            toast("Не удалось открыть настройки: ${error.message}")
+        }
+    }
+
+    private fun formatTime(millis: Long): String =
+        SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()).format(Date(millis))
+
+    private fun restartListener() {
+        try {
+            NotificationListenerService.requestRebind(
+                ComponentName(this, BankNotificationListener::class.java)
+            )
+            prefs.log("Запрошен перезапуск службы уведомлений")
+            toast("Служба перезапускается")
+        } catch (error: Exception) {
+            toast("Не удалось перезапустить: ${error.message}")
+        }
     }
 
     private fun addBanksCard() {

@@ -6,6 +6,9 @@
     <!-- Обновление приложения: скачанный APK передаётся системному установщику. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Разрешение не даёт системе усыплять службу прослушивания уведомлений. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
     <!-- Видим только приложения с иконкой в лаунчере — этого достаточно, чтобы выбрать банк. -->
     <queries>
         <intent>

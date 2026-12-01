@@ -1,6 +1,9 @@
 package by.finplanner.companion
 
 import android.app.Notification
+import android.content.ComponentName
+import android.os.Handler
+import android.os.Looper
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import java.security.MessageDigest
@@ -14,6 +17,29 @@ import java.util.TimeZone
  * Работает без Google Play Services: только HTTPS и REST.
  */
 class BankNotificationListener : NotificationListenerService() {
+
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        val prefs = Prefs(applicationContext)
+        prefs.listenerConnectedAt = System.currentTimeMillis()
+        prefs.log("Служба уведомлений подключена")
+    }
+
+    override fun onListenerDisconnected() {
+        super.onListenerDisconnected()
+        val prefs = Prefs(applicationContext)
+        prefs.listenerConnectedAt = 0L
+        prefs.log("Служба уведомлений отключена — перезапускаю")
+        Handler(Looper.getMainLooper()).postDelayed({
+            try {
+                NotificationListenerService.requestRebind(
+                    ComponentName(this, BankNotificationListener::class.java)
+                )
+            } catch (error: Exception) {
+                prefs.log("Не удалось перезапустить службу: ${error.message}")
+            }
+        }, 1500)
+    }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null) {
@@ -35,6 +61,10 @@ class BankNotificationListener : NotificationListenerService() {
         if (full.isBlank()) {
             return
         }
+
+        // Отметка «пуш дошёл» нужна для диагностики: видно, работает ли служба вообще.
+        prefs.lastPushAt = System.currentTimeMillis()
+        prefs.lastPushPackage = pkg
 
         val postedAt = sbn.postTime
         Thread {

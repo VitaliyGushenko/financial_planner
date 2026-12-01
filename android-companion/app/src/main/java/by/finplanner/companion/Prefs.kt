@@ -47,6 +47,27 @@ class Prefs(context: Context) {
             prefs.edit().putLong("lastUpdateCheck", value).apply()
         }
 
+    /** Когда служба уведомлений последний раз подключалась (мс). 0 — не подключена. */
+    var listenerConnectedAt: Long
+        get() = prefs.getLong("listenerConnectedAt", 0L)
+        set(value) {
+            prefs.edit().putLong("listenerConnectedAt", value).apply()
+        }
+
+    /** Когда последний раз пришло уведомление от выбранного приложения (мс). */
+    var lastPushAt: Long
+        get() = prefs.getLong("lastPushAt", 0L)
+        set(value) {
+            prefs.edit().putLong("lastPushAt", value).apply()
+        }
+
+    /** Пакет приложения, от которого пришёл последний пуш. */
+    var lastPushPackage: String?
+        get() = prefs.getString("lastPushPackage", null)
+        set(value) {
+            prefs.edit().putString("lastPushPackage", value).apply()
+        }
+
     /** Пакеты приложений, уведомления которых слушаем. */
     var selectedPackages: Set<String>
         get() = prefs.getStringSet("packages", emptySet()) ?: emptySet()
