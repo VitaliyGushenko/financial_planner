@@ -68,6 +68,13 @@ class Prefs(context: Context) {
             prefs.edit().putString("lastPushPackage", value).apply()
         }
 
+    /** Спрашивали ли разрешение на пуши (чтобы не показывать диалог при каждом запуске). */
+    var notificationAsked: Boolean
+        get() = prefs.getBoolean("notificationAsked", false)
+        set(value) {
+            prefs.edit().putBoolean("notificationAsked", value).apply()
+        }
+
     /** Пакеты приложений, уведомления которых слушаем. */
     var selectedPackages: Set<String>
         get() = prefs.getStringSet("packages", emptySet()) ?: emptySet()

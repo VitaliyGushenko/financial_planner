@@ -1,12 +1,15 @@
 package by.finplanner.companion
 
+import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
@@ -45,6 +48,7 @@ class MainActivity : Activity() {
     private var autoCheckStarted = false
     private var downloadedFile: File? = null
     private var progressLabel: TextView? = null
+    private val notificationRequest = 41
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,6 +67,18 @@ class MainActivity : Activity() {
         scroll.addView(content)
         setContentView(scroll)
         render()
+        maybeAskNotificationPermission()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == notificationRequest) {
+            render()
+        }
     }
 
     override fun onResume() {
@@ -84,6 +100,7 @@ class MainActivity : Activity() {
             addAccountCard()
             addAccessCard()
             addBackgroundCard()
+            addNotificationsCard()
             addBanksCard()
             addCheckCard()
         }
@@ -295,6 +312,86 @@ class MainActivity : Activity() {
         settings.setOnClickListener { openAppSettings() }
         card.addView(settings)
         content.addView(card)
+    }
+
+    private fun addNotificationsCard() {
+        val allowed = OperationNotifier.canPost(this)
+        val card = card("Пуш о результате")
+        card.addView(pill(if (allowed) "Включены" else "Выключены", allowed))
+        card.addView(
+            hint(
+                if (allowed) "После каждой оплаты придёт пуш: записалась операция или нет."
+                else "Разрешите уведомления — иначе результат виден только в журнале."
+            )
+        )
+        if (!allowed) {
+            val allow = primaryButton("Разрешить уведомления")
+            allow.setOnClickListener { requestNotificationPermission() }
+            card.addView(allow)
+
+            val settings = secondaryButton("Настройки уведомлений")
+            settings.setOnClickListener { openNotificationSettings() }
+            card.addView(settings)
+        } else {
+            val test = secondaryButton("Отправить тестовое уведомление")
+            test.setOnClickListener { sendTestNotification() }
+            card.addView(test)
+        }
+        content.addView(card)
+    }
+
+    private fun maybeAskNotificationPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return
+        }
+        if (
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED ||
+            prefs.notificationAsked
+        ) {
+            return
+        }
+        prefs.notificationAsked = true
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationRequest)
+    }
+
+    private fun requestNotificationPermission() {
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationRequest)
+            return
+        }
+        // Разрешение выдано, но уведомления выключены в системе.
+        openNotificationSettings()
+    }
+
+    private fun openNotificationSettings() {
+        try {
+            startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            )
+        } catch (error: Exception) {
+            openAppSettings()
+        }
+    }
+
+    private fun sendTestNotification() {
+        if (!OperationNotifier.canPost(this)) {
+            toast("Сначала разрешите уведомления")
+            requestNotificationPermission()
+            return
+        }
+        OperationNotifier.post(
+            this,
+            true,
+            "Тест: операция записана",
+            "−4.60 BYN · TORG.OB. · карта *1310",
+        )
+        toast("Уведомление отправлено")
     }
 
     private fun isBatteryUnrestricted(): Boolean {

@@ -72,6 +72,12 @@ class BankNotificationListener : NotificationListenerService() {
                 handle(prefs, pkg, full, postedAt)
             } catch (error: Exception) {
                 prefs.log("Ошибка обработки: ${error.message}")
+                OperationNotifier.post(
+                    applicationContext,
+                    false,
+                    "Ошибка обработки уведомления",
+                    error.message?.take(160) ?: "Неизвестная ошибка",
+                )
             }
         }.start()
     }
@@ -80,12 +86,24 @@ class BankNotificationListener : NotificationListenerService() {
         val uid = prefs.uid
         if (uid.isNullOrBlank() || prefs.refreshToken.isNullOrBlank()) {
             prefs.log("Пропуск: не выполнен вход")
+            OperationNotifier.post(
+                applicationContext,
+                false,
+                "Операция не записана",
+                "Нет входа в приложение — откройте его и войдите в аккаунт.",
+            )
             return
         }
         val auth = AuthApi(prefs)
         val token = auth.token()
         if (token.isNullOrBlank()) {
             prefs.log("Пропуск: токен не получен, войдите заново")
+            OperationNotifier.post(
+                applicationContext,
+                false,
+                "Операция не записана",
+                "Сессия истекла — откройте приложение и войдите заново.",
+            )
             return
         }
         val api = FirestoreApi(auth)
@@ -95,9 +113,24 @@ class BankNotificationListener : NotificationListenerService() {
             if (BankParser.looksLikeBank(full)) {
                 api.addInbox(uid, pkg, full, "unparsed")
                 prefs.log("Не распознано — во входящие")
+                OperationNotifier.post(
+                    applicationContext,
+                    false,
+                    "Не удалось разобрать уведомление",
+                    "Отправлено во «Входящие банка»: ${full.take(120)}",
+                )
             }
             return
         }
+
+        val sign = if (parsed.kind == "income") "+" else "−"
+        val amountLabel = "$sign${money(parsed.amount)} BYN"
+        val merchant = parsed.merchant?.takeIf { it.isNotBlank() }
+        val details = listOfNotNull(
+            merchant,
+            parsed.cardMask?.let { "карта *$it" },
+        ).joinToString(" · ")
+        val summary = details.ifBlank { "Банковская операция" }
 
         val accounts = api.accounts(uid, token)
         val defaultId = api.defaultAccountId(uid, token)
@@ -113,6 +146,12 @@ class BankNotificationListener : NotificationListenerService() {
             parsed.cardMask != workingMask
         ) {
             prefs.log("Пропуск: карта *${parsed.cardMask} — рабочая *$workingMask")
+            OperationNotifier.post(
+                applicationContext,
+                null,
+                "Операция пропущена: $amountLabel",
+                "$summary — карта *${parsed.cardMask} не рабочая (рабочая *$workingMask)",
+            )
             return
         }
 
@@ -122,6 +161,12 @@ class BankNotificationListener : NotificationListenerService() {
         if (account == null) {
             api.addInbox(uid, pkg, full, "no-account")
             prefs.log("Нет счёта: маска *${parsed.cardMask ?: "?"} не найдена, основной счёт не выбран")
+            OperationNotifier.post(
+                applicationContext,
+                false,
+                "Операция не записана: $amountLabel",
+                "$summary — карта не привязана к счёту. Выберите счёт в настройках веб-приложения.",
+            )
             return
         }
 
@@ -170,15 +215,39 @@ class BankNotificationListener : NotificationListenerService() {
             (result.code == 400 && (result.body.contains("ALREADY_EXISTS") || result.body.contains("FAILED_PRECONDITION")))
         when {
             result.code in 200..299 -> {
-                val sign = if (parsed.kind == "income") "+" else "−"
-                val merchant = parsed.merchant ?: "банк"
                 val category = rule?.categoryId ?: "без категории"
-                prefs.log("Добавлено: $sign${money(parsed.amount)} · $merchant · $category")
+                prefs.log("Добавлено: $sign${money(parsed.amount)} · ${merchant ?: "банк"} · $category")
+                val text = listOfNotNull(
+                    merchant ?: "Банковская операция",
+                    parsed.cardMask?.let { "карта *$it" },
+                    if (rule == null) "без категории" else null,
+                ).joinToString(" · ")
+                OperationNotifier.post(
+                    applicationContext,
+                    true,
+                    "Записано: $amountLabel",
+                    text,
+                )
             }
-            duplicate -> prefs.log("Дубль пропущен")
+            duplicate -> {
+                prefs.log("Дубль пропущен")
+                OperationNotifier.post(
+                    applicationContext,
+                    null,
+                    "Операция уже была: $amountLabel",
+                    "$summary — повтор не записан",
+                )
+            }
             else -> {
-                prefs.log("Ошибка записи: ${result.code} ${result.body.replace("\n", " ").take(200)}")
+                val reason = "HTTP ${result.code} ${result.body.replace("\n", " ").take(140)}"
+                prefs.log("Ошибка записи: $reason")
                 api.addInbox(uid, pkg, full, "error")
+                OperationNotifier.post(
+                    applicationContext,
+                    false,
+                    "Не удалось записать: $amountLabel",
+                    "$summary — $reason",
+                )
             }
         }
     }
