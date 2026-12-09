@@ -102,6 +102,7 @@ class MainActivity : Activity() {
             addBackgroundCard()
             addNotificationsCard()
             addBanksCard()
+            addScanCard()
             addCheckCard()
         }
         addUpdateCard()
@@ -460,6 +461,186 @@ class MainActivity : Activity() {
         pick.setOnClickListener { showPackagePicker() }
         card.addView(pick)
         content.addView(card)
+    }
+
+    // ---------- Ручное считывание из шторки ----------
+
+    private fun addScanCard() {
+        val card = card("Считать из шторки")
+        card.addView(
+            hint(
+                "Заберёт уведомления выбранных банков, которые ещё висят в шторке, — " +
+                    "даже те, что служба пропустила, пока была отключена."
+            )
+        )
+        card.addView(hint("Смахнутые уведомления прочитать нельзя: Android их уже удалил."))
+        val scan = primaryButton("Считать активные уведомления")
+        scan.setOnClickListener { startScan(scan) }
+        card.addView(scan)
+        content.addView(card)
+    }
+
+    private fun startScan(button: Button) {
+        if (!isListenerEnabled()) {
+            toast("Сначала включите доступ к уведомлениям")
+            return
+        }
+        if (prefs.selectedPackages.isEmpty()) {
+            toast("Сначала выберите приложения банков")
+            return
+        }
+        button.isEnabled = false
+        button.alpha = 0.6f
+        button.text = "Считываю…"
+        Thread {
+            val listener = ensureListener()
+            if (listener == null) {
+                runOnUiThread {
+                    resetScanButton(button)
+                    showScanResult(
+                        "Служба уведомлений не подключилась.\n\n" +
+                            "Проверьте доступ к уведомлениям и разрешение на работу в фоне, " +
+                            "затем нажмите ещё раз.",
+                        emptyList(),
+                    )
+                }
+                return@Thread
+            }
+
+            val active = try {
+                listener.activeNotifications
+            } catch (error: Exception) {
+                runOnUiThread {
+                    resetScanButton(button)
+                    showScanResult("Не удалось прочитать шторку: ${error.message}", emptyList())
+                }
+                return@Thread
+            }
+
+            val items = active
+                ?.filter { !it.isOngoing && prefs.selectedPackages.contains(it.packageName) }
+                ?.sortedBy { it.postTime }
+                .orEmpty()
+
+            if (items.isEmpty()) {
+                // Показываем, чьи уведомления реально висят в шторке, — так видно,
+                // что выбран не тот пакет банка.
+                val present = active
+                    ?.mapNotNull { it.packageName }
+                    ?.distinct()
+                    ?.sorted()
+                    .orEmpty()
+                runOnUiThread {
+                    prefs.log("Считано вручную: в шторке нет уведомлений выбранных банков")
+                    resetScanButton(button)
+                    render()
+                    showScanResult(
+                        "В шторке нет уведомлений выбранных банков.",
+                        if (present.isEmpty()) emptyList()
+                        else listOf("Сейчас в шторке: " + present.take(10).joinToString(", ")),
+                    )
+                }
+                return@Thread
+            }
+
+            var saved = 0
+            var duplicates = 0
+            var skipped = 0
+            var failed = 0
+            val lines = ArrayList<String>()
+            for (sbn in items) {
+                val outcome = try {
+                    listener.process(sbn, manual = true)
+                } catch (error: Exception) {
+                    BankNotificationListener.Outcome(
+                        BankNotificationListener.Outcome.Kind.FAILED,
+                        "Ошибка обработки",
+                        error.message ?: "Неизвестная ошибка",
+                    )
+                } ?: continue
+                when (outcome.kind) {
+                    BankNotificationListener.Outcome.Kind.SAVED -> {
+                        saved++
+                        lines.add("✓ ${outcome.title}")
+                    }
+                    BankNotificationListener.Outcome.Kind.DUPLICATE -> {
+                        duplicates++
+                        lines.add("• ${outcome.title}")
+                    }
+                    BankNotificationListener.Outcome.Kind.SKIPPED -> {
+                        skipped++
+                        lines.add("→ ${outcome.title}")
+                    }
+                    BankNotificationListener.Outcome.Kind.FAILED -> {
+                        failed++
+                        lines.add("✗ ${outcome.title}")
+                    }
+                    BankNotificationListener.Outcome.Kind.IGNORED -> Unit
+                }
+            }
+
+            val summary = buildString {
+                append("Уведомлений в шторке: ${items.size}")
+                append("\nЗаписано: $saved")
+                if (duplicates > 0) append(" · уже было: $duplicates")
+                if (skipped > 0) append(" · пропущено: $skipped")
+                if (failed > 0) append(" · ошибок: $failed")
+            }
+            val logged = "Считано вручную: найдено ${items.size}, записано $saved, " +
+                "было $duplicates, пропущено $skipped, ошибок $failed"
+            runOnUiThread {
+                prefs.log(logged)
+                resetScanButton(button)
+                render()
+                showScanResult(summary, lines.take(12))
+            }
+        }.start()
+    }
+
+    /** Возвращает живую службу, при необходимости просит Android подключить её заново. */
+    private fun ensureListener(): BankNotificationListener? {
+        BankNotificationListener.instance()?.let { return it }
+        try {
+            NotificationListenerService.requestRebind(
+                ComponentName(this, BankNotificationListener::class.java)
+            )
+        } catch (error: Exception) {
+            // Ниже просто подождём: возможно, служба уже поднимается.
+        }
+        val deadline = System.currentTimeMillis() + 5000
+        while (System.currentTimeMillis() < deadline) {
+            BankNotificationListener.instance()?.let { return it }
+            try {
+                Thread.sleep(150)
+            } catch (error: InterruptedException) {
+                break
+            }
+        }
+        return BankNotificationListener.instance()
+    }
+
+    private fun resetScanButton(button: Button) {
+        button.isEnabled = true
+        button.alpha = 1f
+        button.text = "Считать активные уведомления"
+    }
+
+    private fun showScanResult(summary: String, lines: List<String>) {
+        if (isFinishing || isDestroyed) {
+            return
+        }
+        val message = buildString {
+            append(summary)
+            if (lines.isNotEmpty()) {
+                append("\n\n")
+                append(lines.joinToString("\n"))
+            }
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Считывание из шторки")
+            .setMessage(message)
+            .setPositiveButton("Ок", null)
+            .show()
     }
 
     private fun addCheckCard() {
