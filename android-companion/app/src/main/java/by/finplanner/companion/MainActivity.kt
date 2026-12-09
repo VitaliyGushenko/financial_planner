@@ -97,12 +97,12 @@ class MainActivity : Activity() {
         if (!signedIn) {
             addLoginCard()
         } else {
+            addScanCard()
             addAccountCard()
             addAccessCard()
             addBackgroundCard()
             addNotificationsCard()
             addBanksCard()
-            addScanCard()
             addCheckCard()
         }
         addUpdateCard()
@@ -466,14 +466,14 @@ class MainActivity : Activity() {
     // ---------- Ручное считывание из шторки ----------
 
     private fun addScanCard() {
-        val card = card("Считать из шторки")
+        val card = card("Считать из шторки", accent = true)
         card.addView(
             hint(
                 "Заберёт уведомления выбранных банков, которые ещё висят в шторке, — " +
-                    "даже те, что служба пропустила, пока была отключена."
+                    "даже пропущенные, пока служба была отключена. " +
+                    "Смахнутые Android уже удалил."
             )
         )
-        card.addView(hint("Смахнутые уведомления прочитать нельзя: Android их уже удалил."))
         val scan = primaryButton("Считать активные уведомления")
         scan.setOnClickListener { startScan(scan) }
         card.addView(scan)
@@ -965,10 +965,10 @@ class MainActivity : Activity() {
 
     // ---------- Стили ----------
 
-    private fun card(title: String? = null): LinearLayout {
+    private fun card(title: String? = null, accent: Boolean = false): LinearLayout {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_card)
+            setBackgroundResource(if (accent) R.drawable.bg_card_accent else R.drawable.bg_card)
             setPadding(dp(16), dp(16), dp(16), dp(16))
             elevation = dp(1).toFloat()
             layoutParams = blockParams(bottom = 12)
